@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: document-management-service
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/challenge}
+    username: ${SPRING_DATASOURCE_USERNAME:admin}
+    password: ${SPRING_DATASOURCE_PASSWORD:admin}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate   # ✅ we use SQL schema
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false   # ✅ avoid lazy loading issues in web layer
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 500MB
+      max-request-size: 500MB
+
+server:
+  port: 8080
+
+# =========================
+# MINIO CONFIG
+# =========================
+minio:
+  url: ${MINIO_URL:http://localhost:9000}
+  access-key: ${MINIO_ACCESS_KEY:minioadmin}
+  secret-key: ${MINIO_SECRET_KEY:minioadmin}
+  bucket: ${MINIO_BUCKET:document-bucket}
+
+# =========================
+# LOGGING
+# =========================
+logging:
+  level:
+    root: INFO
+    com.clara.ops.challenge: DEBUG
+    org.hibernate.SQL: WARN
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+## Swagger
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    #    persistAuthorization: true
+    tagsSorter: alpha
