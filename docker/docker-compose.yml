@@ -1,7 +1,7 @@
 services:
-  postgresql:
-    container_name: postgresql_container
-    image: bitnami/postgresql:15.4.0
+  document_postgresql:
+    container_name: document_postgresql
+    image: postgres:15
     ports:
       - "5432:5432"
     networks:
@@ -10,32 +10,54 @@ services:
       - challenge_postgresql_data:/bitnami/postgresql
       - ./init-scripts:/docker-entrypoint-initdb.d
     environment:
-      - POSTGRESQL_USERNAME={CHANGE_ME}
-      - POSTGRESQL_PASSWORD={CHANGE_ME}
-      - POSTGRESQL_DATABASE=challenge
-      - POSTGRESQL_POSTGRES_PASSWORD={CHANGE_ME} # Password of user "postgres"
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: challenge
+
   minio:
     image: minio/minio:latest
     container_name: minio
     restart: always
     ports:
-      - "9000:9000"  # API S3
-      - "9001:9001"  # MinIO Web Console
+      - "9000:9000"
+      - "9001:9001"
+    networks:
+      - batch_network
     environment:
-      MINIO_ROOT_USER: {CHANGE_ME}
-      MINIO_ROOT_PASSWORD: {CHANGE_ME}
+      MINIO_ROOT_USER: ${MINIO_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD}
     command: server --console-address ":9001" /data
     volumes:
       - challenge_minio_data:/data
-  # Include all the necessary settings to include a document management service in the stack
-  # Remember to configure this service to limit the memory to 50MB
-  # document-management-service:
-  #    environment:
-  #      - JAVA_OPTS=-Xmx50m -Xms50m
-  #    deploy:
-  #      resources:
-  #        limits:
-  #          memory: 50M
+
+  document-management-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: document-service
+    depends_on:
+      - document_postgresql
+      - minio
+    networks:
+      - batch_network
+    ports:
+      - "8080:8080"
+    mem_limit: 256m
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://document_postgresql:5432/challenge
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+
+      MINIO_URL: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_USER}
+      MINIO_SECRET_KEY: ${MINIO_PASSWORD}
+      MINIO_BUCKET: document-bucket
+
+      JAVA_OPTS: >-
+        -Xms64m
+        -Xmx96m
+        -XX:MaxMetaspaceSize=128m
+        -XX:+UseSerialGC
 
 volumes:
   challenge_postgresql_data:
