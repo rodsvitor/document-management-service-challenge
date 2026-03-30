@@ -5,7 +5,7 @@
 To run the project locally, simply execute:
 
 ```bash
-docker compose up --build
+docker compose -f docker/docker-compose.yml up -d
 ```
 
 This will start:
@@ -200,7 +200,7 @@ All configuration is externalized via environment variables:
 If needed again:
 
 ```bash
-docker compose up --build
+docker compose -f docker/docker-compose.yml up -d
 ```
 
 ---
